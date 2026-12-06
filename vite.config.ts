@@ -8,6 +8,23 @@ import {VitePWA} from 'vite-plugin-pwa';
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'bundle-ffmpeg-core-assets',
+        apply: 'build',
+        generateBundle() {
+          const coreDir = path.resolve(__dirname, 'node_modules/@ffmpeg/core/dist/umd');
+          for (const name of ['ffmpeg-core.js', 'ffmpeg-core.wasm', 'ffmpeg-core.worker.js']) {
+            const sourcePath = path.join(coreDir, name);
+            if (fs.existsSync(sourcePath)) {
+              this.emitFile({
+                type: 'asset',
+                fileName: `ffmpeg/${name}`,
+                source: fs.readFileSync(sourcePath),
+              });
+            }
+          }
+        },
+      },
       react(),
       tailwindcss(),
       VitePWA({
@@ -58,6 +75,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,wasm}'],
+          maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
