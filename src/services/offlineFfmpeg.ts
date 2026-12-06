@@ -1,7 +1,5 @@
 import {FFmpeg} from '@ffmpeg/ffmpeg';
 import {fetchFile, toBlobURL} from '@ffmpeg/util';
-import coreJsURL from '@ffmpeg/core/dist/umd/ffmpeg-core.js?url';
-import coreWasmURL from '@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url';
 import type {AudioExportOptions, EditorClip} from '../types/audio';
 
 let engine: FFmpeg | null = null;
@@ -20,8 +18,8 @@ async function getEngine(onProgress?: (percent: number) => void): Promise<FFmpeg
         }
       });
       const [coreURL, wasmURL] = await Promise.all([
-        toBlobURL(coreJsURL, 'text/javascript'),
-        toBlobURL(coreWasmURL, 'application/wasm'),
+        toBlobURL(new URL('/ffmpeg/ffmpeg-core.js', window.location.href).href, 'text/javascript'),
+        toBlobURL(new URL('/ffmpeg/ffmpeg-core.wasm', window.location.href).href, 'application/wasm'),
       ]);
       await instance.load({coreURL, wasmURL});
       engine = instance;
