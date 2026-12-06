@@ -6,15 +6,17 @@ import type {AudioExportOptions, EditorClip} from '../types/audio';
 
 let engine: FFmpeg | null = null;
 let loading: Promise<FFmpeg> | null = null;
+let progressHandler: ((percent: number) => void) | undefined;
 
 async function getEngine(onProgress?: (percent: number) => void): Promise<FFmpeg> {
+  progressHandler = onProgress;
   if (engine) return engine;
   if (!loading) {
     loading = (async () => {
       const instance = new FFmpeg();
       instance.on('progress', ({progress}) => {
-        if (onProgress && Number.isFinite(progress)) {
-          onProgress(Math.max(0, Math.min(1, progress)));
+        if (progressHandler && Number.isFinite(progress)) {
+          progressHandler(Math.max(0, Math.min(1, progress)));
         }
       });
       const [coreURL, wasmURL] = await Promise.all([
