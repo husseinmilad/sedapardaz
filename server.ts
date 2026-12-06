@@ -643,43 +643,21 @@ echo "Done! Your APK is ready: app-release-signed.apk"
 `,
       );
 
-      zip.file(
+      const workflowPath = path.resolve(
+        __dirname,
         '.github/workflows/build-apk.yml',
-        `name: Build SedaPardaz Android APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build-apk:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Generate Android signing keystore and build APK
-        env:
-          KEYSTORE_PASS: \${{ secrets.KEYSTORE_PASSWORD }}
-        run: |
-          PASS="\${KEYSTORE_PASS:-\$(openssl rand -hex 16)}"
-          keytool -genkeypair -v -keystore android.keystore -alias sedapardaz -keyalg RSA -keysize 2048 -validity 10000 -storepass "\$PASS" -keypass "\$PASS" -dname "CN=SedaPardaz, O=SedaPardaz, C=IR"
-          npm install
-          npx @bubblewrap/cli update --skipPwaValidation
-          BUBBLEWRAP_KEYSTORE_PASSWORD="\$PASS" BUBBLEWRAP_KEY_PASSWORD="\$PASS" npx @bubblewrap/cli build --skipPwaValidation
-      - name: Upload SedaPardaz APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: sedapardaz-android-apk
-          path: app-release-signed.apk
-`,
       );
+      if (fs.existsSync(workflowPath)) {
+        zip.file(
+          '.github/workflows/build-apk.yml',
+          fs.readFileSync(workflowPath, 'utf8'),
+        );
+      }
+
+      const capJsonPath = path.resolve(__dirname, 'capacitor.config.json');
+      if (fs.existsSync(capJsonPath)) {
+        zip.file('capacitor.config.json', fs.readFileSync(capJsonPath, 'utf8'));
+      }
 
       zip.file(
         'README-FA.md',

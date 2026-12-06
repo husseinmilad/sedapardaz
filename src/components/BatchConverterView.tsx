@@ -162,15 +162,23 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
         controller.signal,
       );
 
+      const finalFormat = result.actualFormat;
       const baseName = sanitizeBaseName(job.name);
-      const outputName = `${baseName}.${job.format}`;
+      const outputName = `${baseName}.${finalFormat}`;
+
+      if (result.usedOfflineFallback && job.format !== 'wav') {
+        onNotify(
+          'در حالت آفلاین/مستقل خروجی بدون افت کیفیت WAV تولید شد.',
+          'info',
+        );
+      }
 
       const payload: SaveDialogPayload = {
         blob: result.blob,
         suggestedBaseName: baseName,
-        format: job.format,
+        format: finalFormat,
         bitrate:
-          job.format === 'wav' || job.format === 'flac'
+          finalFormat === 'wav' || finalFormat === 'flac'
             ? 'lossless'
             : job.bitrate,
         duration: result.duration,
@@ -186,6 +194,7 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
           j.id === job.id
             ? {
                 ...j,
+                format: finalFormat,
                 status: 'done',
                 progress: 100,
                 elapsedMs: result.elapsedMs,

@@ -1,0 +1,117 @@
+name: Build SedaPardaz Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Optional backend URL for server-side FFmpeg (leave empty for standalone offline APK)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Type-check and build web bundle
+        env:
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL || '' }}
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Install Capacitor Android tooling
+        run: npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Generate Android project and sync assets
+        run: |
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply custom SedaPardaz Oceanic Blue app icons
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for dir in android/app/src/main/res/mipmap-*; do
+            if [ -d "$dir" ]; then
+              cp public/pwa-512x512.png "$dir/ic_launcher.png"
+              cp public/pwa-maskable-512x512.png "$dir/ic_launcher_round.png"
+              cp public/pwa-maskable-512x512.png "$dir/ic_launcher_foreground.png"
+            fi
+          done
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/ic_launcher_background.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#09111A</color>
+          </resources>
+          EOF
+
+      - name: Build Debug & Release APKs with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleRelease --no-daemon
+
+      - name: Sign Release APK
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p release-apks
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apks/sedapardaz-debug.apk
+
+          UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ -f "$UNSIGNED_APK" ]; then
+            PASS="${KEYSTORE_PASS:-$(openssl rand -hex 16)}"
+            keytool -genkeypair -v \
+              -keystore release-apks/temp-release.keystore \
+              -alias sedapardaz \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=SedaPardaz, O=SedaPardaz, C=IR"
+
+            BUILD_TOOLS=$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -n 1)
+            "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" release-apks/app-aligned.apk
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks release-apks/temp-release.keystore \
+              --ks-key-alias sedapardaz \
+              --ks-pass "pass:$PASS" \
+              --key-pass "pass:$PASS" \
+              --out release-apks/sedapardaz-release-signed.apk \
+              release-apks/app-aligned.apk
+            rm -f release-apks/temp-release.keystore release-apks/app-aligned.apk
+          fi
+
+      - name: Upload SedaPardaz Android APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sedapardaz-android-apk
+          path: |
+            release-apks/sedapardaz-debug.apk
+            release-apks/sedapardaz-release-signed.apk
+          if-no-files-found: error

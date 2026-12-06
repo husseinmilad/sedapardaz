@@ -1,0 +1,13 @@
+{
+  "appId": "ir.sedapardaz.app",
+  "appName": "صداپرداز",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#09111A",
+    "allowMixedContent": false
+  }
+}

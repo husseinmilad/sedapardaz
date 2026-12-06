@@ -1,8 +1,15 @@
 import {
   type AudioExportOptions,
+  type AudioFormat,
   type EditorClip,
   MAX_FILE_SIZE_BYTES,
 } from '../types/audio';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+function apiUrl(endpoint: string): string {
+  return `${API_BASE}${endpoint}`;
+}
 
 export function validateMediaFile(file: File): string | null {
   if (file.size > MAX_FILE_SIZE_BYTES) {
@@ -259,19 +266,54 @@ async function offlineEditToWav(
   }
 }
 
+async function offlineConvertToWav(
+  file: File,
+  onProgress: (percent: number, stage: 'uploading' | 'processing') => void,
+): Promise<ConvertResult> {
+  const startedAt = Date.now();
+  onProgress(25, 'processing');
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as {webkitAudioContext: typeof AudioContext})
+      .webkitAudioContext;
+  const ctx = new AudioCtx();
+  try {
+    const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+    onProgress(75, 'processing');
+    const wavBlob = encodeAudioBufferToWav(decoded);
+    onProgress(100, 'processing');
+    return {
+      blob: wavBlob,
+      elapsedMs: Date.now() - startedAt,
+      duration: decoded.duration,
+      streamCopied: false,
+      actualFormat: 'wav',
+      usedOfflineFallback: true,
+    };
+  } finally {
+    await ctx.close().catch(() => {});
+  }
+}
+
 export interface ConvertResult {
   blob: Blob;
   elapsedMs: number;
   duration: number;
   streamCopied: boolean;
+  actualFormat: AudioFormat;
+  usedOfflineFallback?: boolean;
 }
 
-export function convertMediaViaServer(
+export async function convertMediaViaServer(
   file: File,
   options: AudioExportOptions,
   onProgress: (percent: number, stage: 'uploading' | 'processing') => void,
   abortSignal?: AbortSignal,
 ): Promise<ConvertResult> {
+  if (!navigator.onLine) {
+    return offlineConvertToWav(file, onProgress);
+  }
+
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const formData = new FormData();
@@ -317,7 +359,7 @@ export function convertMediaViaServer(
     };
 
     xhr.responseType = 'blob';
-    xhr.open('POST', '/api/convert');
+    xhr.open('POST', apiUrl('/api/convert'));
 
     xhr.onload = async () => {
       clearTicker();
@@ -335,7 +377,15 @@ export function convertMediaViaServer(
           elapsedMs,
           duration,
           streamCopied,
+          actualFormat: options.format,
         });
+      } else if (xhr.status === 404 || xhr.status === 0) {
+        try {
+          const fallback = await offlineConvertToWav(file, onProgress);
+          resolve(fallback);
+        } catch {
+          reject(new Error('پردازش این فایل در حالت آفلاین ممکن نشد.'));
+        }
       } else {
         try {
           const text = await (xhr.response as Blob).text();
@@ -347,9 +397,14 @@ export function convertMediaViaServer(
       }
     };
 
-    xhr.onerror = () => {
+    xhr.onerror = async () => {
       clearTicker();
-      reject(new Error('ارتباط با موتور پردازش برقرار نشد.'));
+      try {
+        const fallback = await offlineConvertToWav(file, onProgress);
+        resolve(fallback);
+      } catch {
+        reject(new Error('ارتباط با موتور پردازش برقرار نشد.'));
+      }
     };
 
     xhr.send(formData);
@@ -414,7 +469,7 @@ export async function processEditedAudio(
     };
 
     xhr.responseType = 'blob';
-    xhr.open('POST', '/api/edit');
+    xhr.open('POST', apiUrl('/api/edit'));
 
     xhr.onload = async () => {
       clearTicker();
@@ -430,6 +485,14 @@ export async function processEditedAudio(
           elapsedMs,
           duration,
         });
+      } else if (xhr.status === 404 || xhr.status === 0) {
+        try {
+          const res = await offlineEditToWav(clips);
+          onProgress(100);
+          resolve({...res, offlineWav: true});
+        } catch {
+          reject(new Error('خطا در ویرایش صدا در حالت آفلاین.'));
+        }
       } else {
         try {
           const text = await (xhr.response as Blob).text();
