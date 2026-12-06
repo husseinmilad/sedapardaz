@@ -33,16 +33,24 @@ type WindowWithFS = Window & {
   }) => Promise<FileSystemDirectoryHandleLike>;
 };
 
+function isTopLevelContext(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.self === window.top;
+  } catch {
+    return false;
+  }
+}
+
 export function supportsSaveFilePicker(): boolean {
   return (
-    typeof window !== 'undefined' &&
+    isTopLevelContext() &&
     typeof (window as WindowWithFS).showSaveFilePicker === 'function'
   );
 }
 
 export function supportsDirectoryPicker(): boolean {
   return (
-    typeof window !== 'undefined' &&
+    isTopLevelContext() &&
     typeof (window as WindowWithFS).showDirectoryPicker === 'function'
   );
 }

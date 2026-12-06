@@ -177,7 +177,7 @@ export const ApkCenterView: React.FC<ApkCenterViewProps> = ({onNotify}) => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-2">
             <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#ECF4FA]">
-              ۰۱. سریع‌ترین روش (بدون نصب SDK)
+              ۰۱. سریع‌ترین روش (بدون نصب SDK — PWABuilder)
             </h4>
             <p className="text-xs leading-relaxed text-[#475A6E] dark:text-[#93ACC2]">
               آدرس بالا را کپی کرده و در سایت{' '}
@@ -189,31 +189,25 @@ export const ApkCenterView: React.FC<ApkCenterViewProps> = ({onNotify}) => {
 
           <div className="space-y-2">
             <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#ECF4FA]">
-              ۰۲. ساخت محلی با Bubblewrap (TWA)
+              ۰۲. ساخت خودکار ابری با GitHub Actions
             </h4>
             <p className="text-xs leading-relaxed text-[#475A6E] dark:text-[#93ACC2]">
-              پس از استخراج فایل ZIP، دستور زیر را در ترمینال اجرا کنید تا فایل امضاشده تولید شود:
+              فایل <span className="font-mono-num">.github/workflows/build-apk.yml</span> درون بسته ZIP قرار دارد؛ با آپلود بسته در GitHub و اجرای Action، فایل <span className="font-mono-num">app-release-signed.apk</span> به‌صورت خودکار تولید می‌شود.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#ECF4FA]">
+              ۰۳. ساخت محلی با Bubblewrap یا Android Studio
+            </h4>
+            <p className="text-xs leading-relaxed text-[#475A6E] dark:text-[#93ACC2]">
+              پس از استخراج بسته ZIP روی سیستم خود، با دستور زیر خروجی <span className="font-mono-num">.apk</span> را بسازید:
             </p>
             <pre
               dir="ltr"
               className="rounded-xl bg-[#EEF4F9] dark:bg-[#0D1723] p-3 text-[11px] font-mono-num text-[#0F172A] dark:text-[#BAE6FD] overflow-x-auto"
             >
               npm install && npm run apk:twa
-            </pre>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#ECF4FA]">
-              ۰۳. ساخت با Android Studio (Capacitor)
-            </h4>
-            <p className="text-xs leading-relaxed text-[#475A6E] dark:text-[#93ACC2]">
-              فایل <span className="font-mono-num">capacitor.config.ts</span> آماده در بسته ZIP را با دستور زیر در اندروید استودیو باز و کامپایل کنید:
-            </p>
-            <pre
-              dir="ltr"
-              className="rounded-xl bg-[#EEF4F9] dark:bg-[#0D1723] p-3 text-[11px] font-mono-num text-[#0F172A] dark:text-[#BAE6FD] overflow-x-auto"
-            >
-              npm install && npm run apk:capacitor
             </pre>
           </div>
         </div>

@@ -16,6 +16,28 @@ interface WaveformCanvasProps {
 
 type DragTarget = 'start' | 'end' | 'playhead' | null;
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
 export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   peaks,
   duration,
@@ -180,8 +202,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
               : 'rgba(71, 90, 110, 0.26)';
       }
 
-      ctx.beginPath();
-      ctx.roundRect(x, y, barW, barH, radius);
+      drawRoundedRect(ctx, x, y, barW, barH, radius);
       ctx.fill();
     }
 
@@ -205,8 +226,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
       // Tactile top/bottom grip caps
       ctx.fillStyle = handleColor;
-      ctx.beginPath();
-      ctx.roundRect(bx - 7, rulerHeight + 2, 14, 20, 5);
+      drawRoundedRect(ctx, bx - 7, rulerHeight + 2, 14, 20, 5);
       ctx.fill();
 
       ctx.fillStyle = isDark ? '#042033' : '#FFFFFF';

@@ -160,8 +160,18 @@ async function probeDuration(filePath: string): Promise<number> {
   }
 }
 
+function decodeUploadedName(rawName: string): string {
+  try {
+    const decoded = Buffer.from(rawName, 'latin1').toString('utf8');
+    return /[\u0600-\u06FF]/.test(decoded) ? decoded : rawName;
+  } catch {
+    return rawName;
+  }
+}
+
 function sanitizeHeaderFilename(name: string, ext: string): string {
-  const cleaned = name
+  const decoded = decodeUploadedName(name);
+  const cleaned = decoded
     .replace(/\.[^.]+$/, '')
     .replace(/[^a-zA-Z0-9_\-\u0600-\u06FF ]/g, '')
     .trim()
@@ -634,10 +644,48 @@ echo "Done! Your APK is ready: app-release-signed.apk"
       );
 
       zip.file(
+        '.github/workflows/build-apk.yml',
+        `name: Build SedaPardaz Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Generate Android signing keystore and build APK
+        env:
+          KEYSTORE_PASS: \${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          PASS="\${KEYSTORE_PASS:-\$(openssl rand -hex 16)}"
+          keytool -genkeypair -v -keystore android.keystore -alias sedapardaz -keyalg RSA -keysize 2048 -validity 10000 -storepass "\$PASS" -keypass "\$PASS" -dname "CN=SedaPardaz, O=SedaPardaz, C=IR"
+          npm install
+          npx @bubblewrap/cli update --skipPwaValidation
+          BUBBLEWRAP_KEYSTORE_PASSWORD="\$PASS" BUBBLEWRAP_KEY_PASSWORD="\$PASS" npx @bubblewrap/cli build --skipPwaValidation
+      - name: Upload SedaPardaz APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sedapardaz-android-apk
+          path: app-release-signed.apk
+`,
+      );
+
+      zip.file(
         'README-FA.md',
         `# راهنمای ساخت فایل APK اپلیکیشن صداپرداز (SedaPardaz)
 
-این بسته شامل تنظیمات کامل برای خروجی گرفتن فایل نصبی اندروید (\`.apk\`) از اپلیکیشن **صداپرداز** به دو روش استاندارد است:
+این بسته شامل تنظیمات کامل برای تولید فایل نصبی اندروید (\`.apk\`) از اپلیکیشن **صداپرداز** به سه روش استاندارد است:
 
 ## روش ۱: سریع‌ترین روش (بدون کدنویسی — PWABuilder)
 1. وارد سایت \`https://www.pwabuilder.com\` شوید.
@@ -645,22 +693,24 @@ echo "Done! Your APK is ready: app-release-signed.apk"
    \`${appUrl}\`
 3. گزینه **Package for Stores > Android** را بزنید و فایل \`.apk\` آماده نصب را مستقیم دانلود کنید.
 
-## روش ۲: ساخت محلی با Bubblewrap (توصیه‌شده برای Android)
+## روش ۲: ساخت ابری خودکار بدون نصب Android Studio (GitHub Actions)
+1. محتوای این فایل ZIP را در یک مخزن (Repository) جدید در GitHub قرار دهید.
+2. از تب **Actions** گزینه **Build SedaPardaz Android APK > Run workflow** را بزنید.
+3. پس از حدود ۲ دقیقه، فایل آماده \`app-release-signed.apk\` را از بخش Artifacts دانلود و روی گوشی نصب کنید.
+
+## روش ۳: ساخت محلی با Bubblewrap یا Android Studio
 پیش‌نیازها: Node.js 18+ و Java JDK 17.
 \`\`\`bash
 npm install
 npx @bubblewrap/cli init --manifest="${appUrl}/manifest.webmanifest"
 npx @bubblewrap/cli build
 \`\`\`
-فایل خروجی \`app-release-signed.apk\` آماده انتقال و نصب روی گوشی اندروید است.
-
-## روش ۳: ساخت با Capacitor و Android Studio
+یا با Capacitor:
 \`\`\`bash
 npm install
 npx cap add android
 npx cap open android
 \`\`\`
-سپس در Android Studio از منوی **Build > Build Bundle(s) / APK(s) > Build APK(s)** فایل نصبی را تولید کنید.
 `,
       );
 

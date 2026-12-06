@@ -31,6 +31,7 @@ import {
   FORMAT_OPTIONS,
   formatBytes,
   formatTimeCompact,
+  generateId,
   type SampleRate,
   sanitizeBaseName,
   type SaveDialogPayload,
@@ -84,7 +85,7 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
         continue;
       }
       accepted.push({
-        id: crypto.randomUUID(),
+        id: generateId(),
         file,
         name: file.name,
         size: file.size,

@@ -32,6 +32,7 @@ import {
   FORMAT_OPTIONS,
   formatBytes,
   formatTime,
+  generateId,
   type SampleRate,
   sanitizeBaseName,
   type SaveDialogPayload,
@@ -165,7 +166,7 @@ export const AudioEditorView: React.FC<AudioEditorViewProps> = ({
     if (validFiles.length === 0) return;
 
     const stubs: EditorClip[] = validFiles.map((file) => ({
-      id: crypto.randomUUID(),
+      id: generateId(),
       file,
       objectUrl: URL.createObjectURL(file),
       name: file.name,
@@ -498,7 +499,22 @@ export const AudioEditorView: React.FC<AudioEditorViewProps> = ({
                   <button
                     type="button"
                     onClick={() =>
-                      updateActiveClip((c) => ({...c, mode: 'remove'}))
+                      updateActiveClip((c) => {
+                        const coversWhole =
+                          c.duration > 0.5 &&
+                          c.trimStart <= 0.05 &&
+                          c.trimEnd >= c.duration - 0.05;
+                        return {
+                          ...c,
+                          mode: 'remove',
+                          trimStart: coversWhole
+                            ? Number((c.duration * 0.25).toFixed(2))
+                            : c.trimStart,
+                          trimEnd: coversWhole
+                            ? Number((c.duration * 0.75).toFixed(2))
+                            : c.trimEnd,
+                        };
+                      })
                     }
                     className={`min-h-[40px] px-3.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                       activeClip?.mode === 'remove'
@@ -544,34 +560,36 @@ export const AudioEditorView: React.FC<AudioEditorViewProps> = ({
               {/* Transport & Zoom controls */}
               <div className="flex flex-wrap items-center justify-between gap-4 pt-1 border-t border-[#CBD7E3]/70 dark:border-[#243A52]/80">
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => seekTo(currentTime - 5)}
-                    aria-label="۵ ثانیه به عقب"
-                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF4F9] dark:bg-[#16273A] text-[#0F172A] dark:text-[#ECF4FA] hover:bg-[#E3EDF5] dark:hover:bg-[#1E334B] transition-colors cursor-pointer"
-                  >
-                    <SkipForward className="h-5 w-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => togglePlay(false)}
-                    aria-label={isPlaying ? 'توقف پخش' : 'پخش'}
-                    className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0284C7] text-white hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:text-[#042033] dark:hover:bg-[#7DD3FC] transition-colors cursor-pointer"
-                  >
-                    {isPlaying && !playSelectionOnly ? (
-                      <Pause className="h-5 w-5" />
-                    ) : (
-                      <Play className="h-5 w-5" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => seekTo(currentTime + 5)}
-                    aria-label="۵ ثانیه به جلو"
-                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF4F9] dark:bg-[#16273A] text-[#0F172A] dark:text-[#ECF4FA] hover:bg-[#E3EDF5] dark:hover:bg-[#1E334B] transition-colors cursor-pointer"
-                  >
-                    <SkipBack className="h-5 w-5" />
-                  </button>
+                  <div dir="ltr" className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => seekTo(currentTime - 5)}
+                      aria-label="۵ ثانیه به عقب"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF4F9] dark:bg-[#16273A] text-[#0F172A] dark:text-[#ECF4FA] hover:bg-[#E3EDF5] dark:hover:bg-[#1E334B] transition-colors cursor-pointer"
+                    >
+                      <SkipBack className="h-5 w-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => togglePlay(false)}
+                      aria-label={isPlaying ? 'توقف پخش' : 'پخش'}
+                      className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0284C7] text-white hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:text-[#042033] dark:hover:bg-[#7DD3FC] transition-colors cursor-pointer"
+                    >
+                      {isPlaying && !playSelectionOnly ? (
+                        <Pause className="h-5 w-5" />
+                      ) : (
+                        <Play className="h-5 w-5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => seekTo(currentTime + 5)}
+                      aria-label="۵ ثانیه به جلو"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF4F9] dark:bg-[#16273A] text-[#0F172A] dark:text-[#ECF4FA] hover:bg-[#E3EDF5] dark:hover:bg-[#1E334B] transition-colors cursor-pointer"
+                    >
+                      <SkipForward className="h-5 w-5" />
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => togglePlay(true)}

@@ -24,6 +24,7 @@ import {
 } from './services/historyDb';
 import {
   type AppTab,
+  generateId,
   type HistoryRecord,
   sanitizeBaseName,
   type SaveDialogPayload,
@@ -100,7 +101,7 @@ export default function App() {
   // Persist output blob to IndexedDB and return its record ID
   const persistOutputToHistory = useCallback(
     async (payload: SaveDialogPayload): Promise<string> => {
-      const id = crypto.randomUUID();
+      const id = generateId();
       const record: HistoryRecord = {
         id,
         fileName: `${sanitizeBaseName(payload.suggestedBaseName)}.${payload.format}`,
