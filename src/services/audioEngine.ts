@@ -5,12 +5,6 @@ import {
   MAX_FILE_SIZE_BYTES,
 } from '../types/audio';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-
-function apiUrl(endpoint: string): string {
-  return `${API_BASE}${endpoint}`;
-}
-
 export function validateMediaFile(file: File): string | null {
   if (file.size > MAX_FILE_SIZE_BYTES) {
     return `حجم فایل «${file.name}» بیش از سقف مجاز ۲۰۰ مگابایت است.`;
@@ -208,7 +202,45 @@ export interface ConvertResult {
   usedOfflineFallback?: boolean;
 }
 
-export async function convertMediaViaServer(\n  file: File,\n  options: AudioExportOptions,\n  onProgress: (percent: number, stage: 'uploading' | 'processing') => void,\n  abortSignal?: AbortSignal,\n): Promise<ConvertResult> {\n  if (abortSignal?.aborted) throw new Error('عملیات توسط کاربر لغو شد.');\n  const startedAt = Date.now();\n  const result = await convertOffline(file, options, (percent) => {\n    if (abortSignal?.aborted) throw new Error('عملیات توسط کاربر لغو شد.');\n    onProgress(percent, 'processing');\n  });\n  return {\n    blob: result.blob,\n    elapsedMs: Date.now() - startedAt,\n    duration: result.duration,\n    streamCopied: false,\n    actualFormat: options.format,\n    usedOfflineFallback: true,\n  };\n}\n\nexport async function processEditedAudio(\n  clips: EditorClip[],\n  options: AudioExportOptions,\n  outputName: string,\n  onProgress: (percent: number) => void,\n): Promise<{blob: Blob; elapsedMs: number; duration: number; offlineWav?: boolean}> {\n  const startedAt = Date.now();\n  const result = await editOffline(clips, options, outputName, onProgress);\n  return {\n    blob: result.blob,\n    elapsedMs: Date.now() - startedAt,\n    duration: result.duration,\n    offlineWav: true,\n  };\n}\n\nexport function createSampleStudioAudioFile(): File {
+export async function convertMediaViaServer(
+  file: File,
+  options: AudioExportOptions,
+  onProgress: (percent: number, stage: 'uploading' | 'processing') => void,
+  abortSignal?: AbortSignal,
+): Promise<ConvertResult> {
+  if (abortSignal?.aborted) throw new Error('عملیات توسط کاربر لغو شد.');
+  const startedAt = Date.now();
+  const result = await convertOffline(file, options, (percent) => {
+    if (abortSignal?.aborted) throw new Error('عملیات توسط کاربر لغو شد.');
+    onProgress(percent, 'processing');
+  });
+  return {
+    blob: result.blob,
+    elapsedMs: Date.now() - startedAt,
+    duration: result.duration,
+    streamCopied: false,
+    actualFormat: options.format,
+    usedOfflineFallback: true,
+  };
+}
+
+export async function processEditedAudio(
+  clips: EditorClip[],
+  options: AudioExportOptions,
+  outputName: string,
+  onProgress: (percent: number) => void,
+): Promise<{blob: Blob; elapsedMs: number; duration: number; offlineWav?: boolean}> {
+  const startedAt = Date.now();
+  const result = await editOffline(clips, options, outputName, onProgress);
+  return {
+    blob: result.blob,
+    elapsedMs: Date.now() - startedAt,
+    duration: result.duration,
+    offlineWav: true,
+  };
+}
+
+export function createSampleStudioAudioFile(): File {
   const sampleRate = 44100;
   const durationSec = 10;
   const totalSamples = sampleRate * durationSec;
