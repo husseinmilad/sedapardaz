@@ -1,4 +1,8 @@
-import {convertOffline, editOffline} from './offlineFfmpeg';
+import {
+  ConversionAbortedError,
+  convertOffline,
+  editOffline,
+} from './offlineFfmpeg';
 import {
   type AudioExportOptions,
   type AudioFormat,
@@ -200,44 +204,39 @@ export interface ConvertResult {
   duration: number;
   streamCopied: boolean;
   actualFormat: AudioFormat;
-  usedOfflineFallback?: boolean;
 }
 
-export async function convertMediaViaServer(
+/** Converts a video/audio clip to the requested audio format fully offline (FFmpeg WASM). */
+export async function convertMedia(
   file: File,
   options: AudioExportOptions,
-  onProgress: (percent: number, stage: 'uploading' | 'processing') => void,
+  onProgress: (percent: number) => void,
   abortSignal?: AbortSignal,
 ): Promise<ConvertResult> {
-  if (abortSignal?.aborted) throw new Error('عملیات توسط کاربر لغو شد.');
+  if (abortSignal?.aborted) throw new ConversionAbortedError();
   const startedAt = Date.now();
-  const result = await convertOffline(file, options, (percent) => {
-    if (abortSignal?.aborted) throw new Error('عملیات توسط کاربر لغو شد.');
-    onProgress(percent, 'processing');
-  });
+  const result = await convertOffline(file, options, onProgress, abortSignal);
   return {
     blob: result.blob,
     elapsedMs: Date.now() - startedAt,
     duration: result.duration,
-    streamCopied: false,
+    streamCopied: result.streamCopied,
     actualFormat: options.format,
-    usedOfflineFallback: true,
   };
 }
 
 export async function processEditedAudio(
   clips: EditorClip[],
   options: AudioExportOptions,
-  outputName: string,
   onProgress: (percent: number) => void,
-): Promise<{blob: Blob; elapsedMs: number; duration: number; offlineWav?: boolean}> {
+  abortSignal?: AbortSignal,
+): Promise<{blob: Blob; elapsedMs: number; duration: number}> {
   const startedAt = Date.now();
-  const result = await editOffline(clips, options, outputName, onProgress);
+  const result = await editOffline(clips, options, onProgress, abortSignal);
   return {
     blob: result.blob,
     elapsedMs: Date.now() - startedAt,
     duration: result.duration,
-    offlineWav: true,
   };
 }
 

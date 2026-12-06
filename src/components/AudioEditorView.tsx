@@ -331,17 +331,10 @@ export const AudioEditorView: React.FC<AudioEditorViewProps> = ({
       const result = await processEditedAudio(
         clips,
         {format, bitrate, sampleRate, channels},
-        baseName,
         (pct) => setProgress(pct),
       );
 
-      const finalFormat: AudioFormat = result.offlineWav ? 'wav' : format;
-      if (result.offlineWav && format !== 'wav') {
-        onNotify(
-          'در حالت آفلاین خروجی بدون افت کیفیت WAV تولید شد.',
-          'info',
-        );
-      }
+      const finalFormat: AudioFormat = format;
 
       onExportReady({
         blob: result.blob,

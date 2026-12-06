@@ -15,7 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import {
-  convertMediaViaServer,
+  convertMedia,
   validateMediaFile,
 } from '../services/audioEngine';
 import {
@@ -135,13 +135,13 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
     setJobs((prev) =>
       prev.map((j) =>
         j.id === job.id
-          ? {...j, status: 'uploading', progress: 4, error: undefined}
+          ? {...j, status: 'processing', progress: 2, error: undefined}
           : j,
       ),
     );
 
     try {
-      const result = await convertMediaViaServer(
+      const result = await convertMedia(
         job.file,
         {
           format: job.format,
@@ -150,11 +150,11 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
           channels: job.channels,
           streamCopy: job.streamCopy,
         },
-        (percent, stage) => {
+        (percent) => {
           setJobs((prev) =>
             prev.map((j) =>
-              j.id === job.id
-                ? {...j, progress: percent, status: stage}
+              j.id === job.id && j.status === 'processing'
+                ? {...j, progress: Math.max(j.progress, percent)}
                 : j,
             ),
           );
@@ -165,13 +165,6 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
       const finalFormat = result.actualFormat;
       const baseName = sanitizeBaseName(job.name);
       const outputName = `${baseName}.${finalFormat}`;
-
-      if (result.usedOfflineFallback && job.format !== 'wav') {
-        onNotify(
-          'در حالت آفلاین/مستقل خروجی بدون افت کیفیت WAV تولید شد.',
-          'info',
-        );
-      }
 
       const payload: SaveDialogPayload = {
         blob: result.blob,
@@ -207,6 +200,7 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
         ),
       );
     } catch (err) {
+      if (controller.signal.aborted) return; // job was removed by the user
       setJobs((prev) =>
         prev.map((j) =>
           j.id === job.id
@@ -233,8 +227,9 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
 
     setIsRunning(true);
     try {
-      // Run 2 concurrent workers for high speed without exhausting mobile RAM
-      const concurrency = Math.min(2, queue.length);
+      // One shared FFmpeg WASM instance: files are processed one at a time
+      // (parallel runs would share the same virtual file system and memory).
+      const concurrency = 1;
       let cursor = 0;
 
       const worker = async () => {
@@ -591,9 +586,9 @@ export const BatchConverterView: React.FC<BatchConverterViewProps> = ({
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-xs text-[#0284C7] dark:text-[#38BDF8]">
                           <span>
-                            {job.status === 'uploading'
-                              ? 'در حال ارسال فایل...'
-                              : 'در حال استخراج صوت با سرعت بالا...'}
+                            {job.progress < 20
+                              ? 'در حال آماده‌سازی موتور تبدیل...'
+                              : 'در حال استخراج صوت...'}
                           </span>
                           <span className="font-mono-num font-semibold">
                             {job.progress}%

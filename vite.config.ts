@@ -5,23 +5,46 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+const FFMPEG_CORE_DIR = path.resolve(import.meta.dirname, 'node_modules/@ffmpeg/core/dist/esm');
+const FFMPEG_CORE_FILES = ['ffmpeg-core.js', 'ffmpeg-core.wasm'];
+
 export default defineConfig(() => {
   return {
     plugins: [
       {
-        name: 'bundle-ffmpeg-core-assets',
-        apply: 'build',
-        generateBundle() {
-          const coreDir = path.resolve(__dirname, 'node_modules/@ffmpeg/core/dist/umd');
-          for (const name of ['ffmpeg-core.js', 'ffmpeg-core.wasm', 'ffmpeg-core.worker.js']) {
-            const sourcePath = path.join(coreDir, name);
-            if (fs.existsSync(sourcePath)) {
-              this.emitFile({
-                type: 'asset',
-                fileName: `ffmpeg/${name}`,
-                source: fs.readFileSync(sourcePath),
-              });
+        // The FFmpeg worker is a *module* worker, so it can only load the ESM
+        // build of ffmpeg-core (it needs `export default`). The UMD build makes
+        // the worker throw "failed to import ffmpeg-core.js".
+        name: 'serve-and-bundle-ffmpeg-core',
+        configureServer(server) {
+          server.middlewares.use('/ffmpeg', (req, res, next) => {
+            const name = path.basename((req.url || '').split('?')[0]);
+            const filePath = path.join(FFMPEG_CORE_DIR, name);
+            if (!FFMPEG_CORE_FILES.includes(name) || !fs.existsSync(filePath)) {
+              next();
+              return;
             }
+            res.setHeader(
+              'Content-Type',
+              name.endsWith('.wasm') ? 'application/wasm' : 'text/javascript',
+            );
+            res.setHeader('Cache-Control', 'no-cache');
+            fs.createReadStream(filePath).pipe(res);
+          });
+        },
+        generateBundle() {
+          for (const name of FFMPEG_CORE_FILES) {
+            const sourcePath = path.join(FFMPEG_CORE_DIR, name);
+            if (!fs.existsSync(sourcePath)) {
+              throw new Error(
+                `FFmpeg core file not found: ${sourcePath}. Run "npm install" first.`,
+              );
+            }
+            this.emitFile({
+              type: 'asset',
+              fileName: `ffmpeg/${name}`,
+              source: fs.readFileSync(sourcePath),
+            });
           }
         },
       },
@@ -76,7 +99,7 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,wasm}'],
           maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/ffmpeg\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -109,8 +132,8 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          // A dev service worker would cache stale FFmpeg/wasm files while developing.
+          enabled: false,
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
@@ -123,8 +146,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -132,9 +155,16 @@ export default defineConfig(() => {
         },
       },
     ],
+    optimizeDeps: {
+      // Pre-bundling breaks the `new Worker(new URL(...))` of @ffmpeg/ffmpeg in dev.
+      exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
+    },
+    worker: {
+      format: 'es' as const,
+    },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

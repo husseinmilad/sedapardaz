@@ -1,6 +1,5 @@
 {
   "name": "صداپرداز (SedaPardaz)",
   "description": "استودیو ویرایش صوت و تبدیل پرسرعت کلیپ به صدا با رابط کاربری Material Design 3",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "requestFramePermissions": []
 }
