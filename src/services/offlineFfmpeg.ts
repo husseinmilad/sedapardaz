@@ -61,7 +61,9 @@ async function writeInput(ffmpeg: FFmpeg, file: File, name: string): Promise<voi
 async function readOutput(ffmpeg: FFmpeg, name: string, mime: string): Promise<Blob> {
   const data = await ffmpeg.readFile(name);
   if (typeof data === 'string') throw new Error('خروجی پردازش صوتی معتبر نیست.');
-  return new Blob([data], {type: mime});
+  const copy = new Uint8Array(data.byteLength);
+  copy.set(data);
+  return new Blob([copy.buffer], {type: mime});
 }
 
 export async function convertOffline(
