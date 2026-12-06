@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="oceanBg" cx="50%" cy="46%" r="62%">
+      <stop offset="0%" stop-color="#14314B" />
+      <stop offset="55%" stop-color="#0B1C2E" />
+      <stop offset="100%" stop-color="#06101B" />
+    </radialGradient>
+    <linearGradient id="skyWave" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7DD3FC" />
+      <stop offset="50%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+    <linearGradient id="iceWave" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="70%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#BAE6FD" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#oceanBg)" />
+  <rect x="6" y="6" width="500" height="500" rx="106" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="2" />
+  <g>
+    <rect x="92" y="226" width="22" height="60" rx="11" fill="url(#skyWave)" />
+    <rect x="128" y="186" width="22" height="140" rx="11" fill="url(#skyWave)" />
+    <rect x="164" y="132" width="22" height="248" rx="11" fill="url(#skyWave)" />
+    <rect x="200" y="196" width="22" height="120" rx="11" fill="url(#skyWave)" />
+    <rect x="236" y="104" width="24" height="304" rx="12" fill="url(#skyWave)" />
+    <rect x="274" y="156" width="22" height="200" rx="11" fill="url(#iceWave)" />
+    <rect x="310" y="194" width="22" height="124" rx="11" fill="url(#iceWave)" />
+    <rect x="346" y="138" width="22" height="236" rx="11" fill="url(#iceWave)" />
+    <rect x="382" y="188" width="22" height="136" rx="11" fill="url(#iceWave)" />
+    <rect x="418" y="226" width="20" height="60" rx="10" fill="url(#iceWave)" />
+  </g>
+</svg>

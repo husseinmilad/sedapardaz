@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --m3-canvas: #F6F9FC;
+    --m3-surface: #FFFFFF;
+    --m3-surface-low: #EEF4F9;
+    --m3-surface-high: #E3EDF5;
+    --m3-outline: #CBD7E3;
+    --m3-outline-subtle: rgba(15, 23, 42, 0.08);
+    --m3-primary: #0284C7;
+    --m3-primary-hover: #0369A1;
+    --m3-on-primary: #FFFFFF;
+    --m3-primary-container: #D8F0FE;
+    --m3-on-primary-container: #074469;
+    --m3-text: #0F172A;
+    --m3-text-muted: #475A6E;
+    --m3-danger: #DC2626;
+    --m3-success: #059669;
+  }
+
+  .dark {
+    --m3-canvas: #09111A;
+    --m3-surface: #101D2C;
+    --m3-surface-low: #0D1723;
+    --m3-surface-high: #16273A;
+    --m3-outline: #243A52;
+    --m3-outline-subtle: rgba(236, 244, 250, 0.09);
+    --m3-primary: #38BDF8;
+    --m3-primary-hover: #7DD3FC;
+    --m3-on-primary: #042033;
+    --m3-primary-container: #0B3552;
+    --m3-on-primary-container: #BAE6FD;
+    --m3-text: #ECF4FA;
+    --m3-text-muted: #93ACC2;
+    --m3-danger: #F87171;
+    --m3-success: #34D399;
+  }
+
+  html {
+    font-family: 'Vazirmatn', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--m3-canvas);
+    color: var(--m3-text);
+    overflow-x: hidden;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+}
+
+.font-latin {
+  font-family: 'Plus Jakarta Sans', 'Vazirmatn', system-ui, sans-serif;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Custom sleek range input for Material 3 audio scrubbers & zoom */
+input[type='range'].ocean-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].ocean-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--m3-surface-high);
+}
+
+input[type='range'].ocean-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--m3-primary);
+  margin-top: -6px;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type='range'].ocean-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
